@@ -1,0 +1,10 @@
+{% extends 'base.html' %}
+{% block title %}Fee ledger · {{ kid.student.name }}{% endblock %}{% block header %}Fee ledger{% endblock %}
+{% block content %}
+{% set back = url_for('fee_student', sid=kid.student.id) %}
+<div class="hero-row"><div class="hero"><div class="eyebrow">Fee Center · {{ session_name }}</div><h1>{{ kid.student.name }}</h1><p>Every term, payment and receipt for this student.</p></div>
+  <div class="actions no-print"><a class="btn btn-light" href="{{ url_for('fee_center') }}">← Fee Center</a>
+    <form method="post" action="{{ url_for('fee_remind_now', sid=kid.student.id) }}"><input type="hidden" name="back" value="{{ back }}"><button class="btn btn-primary">🔔 Send reminder now</button></form></div></div>
+{% with admin=True %}{% set kid = kid %}{% include '_fee_child.html' %}{% endwith %}
+{% include '_fee_pay_dialog.html' %}
+{% endblock %}

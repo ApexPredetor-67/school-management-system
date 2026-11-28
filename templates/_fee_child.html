@@ -1,0 +1,58 @@
+{# One child's fee card. Variables: kid (from fee_snapshot), admin (bool). Used by My Fees and the admin student page. #}
+{% set s = kid.student %}
+{% set pj = [] %}{% for p in kid.parents %}{% set _ = pj.append({'id': p.id, 'name': p.name}) %}{% endfor %}
+<section class="card kid-card" id="child-{{ s.id }}" style="margin-top:18px">
+  <div class="kid-head">
+    {% set pic = profile_picture_url(s.account) if s.account else None %}
+    {% if pic %}<img class="profile-avatar" style="width:56px;height:56px" src="{{ pic }}" alt="">{% else %}<span class="profile-initials" style="width:56px;height:56px;font-size:18px">{{ s.name[:2]|upper }}</span>{% endif %}
+    <div style="flex:1;min-width:0">
+      <h2>{{ s.name }}</h2>
+      <div class="small muted">Class {{ s.class_name }}{% if s.section %}-{{ s.section }}{% endif %} · Adm. {{ s.admission_number }}{% if kid.group %} · {{ kid.group }} fee slab{% endif %}</div>
+      {% if admin %}<div class="small muted" style="margin-top:3px">Parents: {% if kid.parents %}{{ kid.parents|map(attribute='name')|join(', ') }}{% else %}<span class="chip chip-red">none linked — no reminders can be sent</span>{% endif %}</div>{% endif %}
+    </div>
+    <div style="text-align:right">
+      <div class="small muted">Paid so far</div><strong style="font-size:18px">{{ inr(kid.paid) }}</strong><div class="small muted">of {{ inr(kid.total) }}</div>
+    </div>
+    <div class="ring big {{ 'green' if kid.pct==100 else '' }}" data-p="{{ kid.pct }}"><span>{{ kid.pct }}%</span></div>
+  </div>
+
+  {% if not kid.terms %}
+    <div class="empty"><span class="big">🗂️</span>No fee slab is configured for this class yet.</div>
+  {% else %}
+  <div class="stepper" style="padding-top:16px" aria-hidden="true">
+    {% for t in kid.terms %}<div class="step {{ 'done' if t.state=='paid' else ('late' if t.chip.key=='overdue' else ('now' if t.phase in ['open','last_call'] else '')) }}"><span class="dot">{{ '✓' if t.state=='paid' else loop.index }}</span>{% if not loop.last %}<span class="line"></span>{% endif %}</div>{% endfor %}
+  </div>
+  <div class="terms">
+    {% for t in kid.terms %}
+    <div class="term is-{{ t.chip.key }}{{ ' is-current' if t.phase in ['open','last_call'] else '' }}">
+      <div class="t-name">{{ t.label }}</div>
+      <div class="t-amt">{{ inr(t.amount) }}</div>
+      <span class="chip chip-{{ t.chip.tone }}">{{ t.chip.label }}</span>
+      <div class="t-sub" style="margin-top:6px">
+        {% if t.state=='paid' %}Cleared ✓
+        {% elif t.state=='partial' %}{{ inr(t.paid) }} paid · <b>{{ inr(t.balance) }}</b> left
+        {% elif t.phase=='legacy' %}Before online tracking began
+        {% else %}{{ t.countdown }}{% endif %}
+      </div>
+      {% if t.window %}<div class="small muted" style="margin-top:2px">Window {{ t.window.payment_start.strftime('%d %b') }} – {{ t.window.payment_end.strftime('%d %b %Y') }}</div>{% endif %}
+      {% if t.amount %}<div class="bar {{ 'green' if t.state=='paid' else ('red' if t.chip.key=='overdue' else '') }}"><i data-w="{{ (100 if t.state=='paid' else (t.paid/t.amount*100)|round|int) }}"></i></div>{% endif %}
+      {% if admin and t.state in ['unpaid','partial'] %}
+        <button type="button" class="btn btn-primary btn-compact" style="margin-top:10px;width:100%" data-pay data-sid="{{ s.id }}" data-term="{{ t.key }}" data-term-label="{{ t.label }}" data-name="{{ s.name }}" data-balance="{{ t.balance }}" data-balance-fmt="{{ inr(t.balance) }}" data-parents='{{ pj|tojson }}'>Record payment</button>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% if kid.payments %}
+  <div class="pay-list">
+    <div class="eyebrow" style="margin:10px 0 2px">Payment history</div>
+    {% for x in kid.payments %}
+      <div class="pay-row">
+        <div><strong>{{ inr(x.payment.amount) }}</strong> <span class="muted">· {{ x.term_label }}</span><div class="small muted">{{ x.when.strftime('%d %b %Y, %I:%M %p').lstrip('0') if x.when else '' }} · {{ x.payment.method|title }}{% if x.payment.paid_by_parent %} · paid by {{ x.payment.paid_by_parent.name }}{% endif %}</div></div>
+        <a class="btn btn-light btn-compact" href="{{ url_for('fee_receipt', pid=x.payment.id) }}" target="_blank" rel="noopener">🧾 {{ x.payment.receipt_no }}</a>
+      </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+</section>

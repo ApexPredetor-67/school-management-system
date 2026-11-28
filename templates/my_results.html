@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+{% block title %}My Results{% endblock %}{% block header %}My Results{% endblock %}
+{% block content %}
+<div class="hero-row"><div class="hero"><div class="eyebrow">Academic session {{ config.get('ACADEMIC_SESSION','2026-27') }}</div><h1>{{ 'Results' if session.get('role')=='parent' else 'My Results' }}</h1>
+  <p>{% if session.get('role')=='parent' %}Published results for your children appear here — the same view your child sees.{% else %}Your published marks, grades and report card.{% endif %}</p></div></div>
+
+{% for c in cards %}{% set s = c.student %}
+<section class="card" style="margin-top:18px">
+  <div class="statline"><div class="logo-row"><img class="logo-md" src="{{ url_for('static',filename='branding/logo-96.png') }}" alt="" width="44" height="44"><div><h2 style="margin:0">{{ s.name }}</h2><div class="small muted">Class {{ s.class_name }}{% if s.section %}-{{ s.section }}{% endif %} · Adm. {{ s.admission_number }}</div></div></div>
+    {% if c.can_report %}<a class="btn btn-primary" href="{{ url_for('report_card', sid=s.id) }}" target="_blank" rel="noopener">⬇ Report card (PDF)</a>{% endif %}</div>
+
+  {% for x in c.exams %}
+  <div style="margin-top:18px;border-top:1px solid var(--line);padding-top:16px">
+    <div class="statline"><div><h3 style="margin:0">{{ x.exam.name }}</h3><div class="small muted">Published {{ x.published_at.strftime('%d %b %Y').lstrip('0') if x.published_at else '' }}</div></div>
+      <div style="display:flex;gap:14px;align-items:center"><div style="text-align:right"><div class="small muted">Total</div><strong style="font-size:18px">{{ '%g'|format(x.total) }}/{{ '%g'|format(x.max) }}</strong></div>
+        <div class="ring {{ 'green' if x.pct>=33 else '' }}" data-p="{{ x.pct|round|int }}"><span>{{ x.pct|round|int }}%</span></div></div></div>
+    <div style="margin-top:8px">
+      {% for r in x.rows %}<div class="subj"><span>{{ r.name }}</span><strong>{% if r.marks is none %}—{% else %}{{ '%g'|format(r.marks) }}/{{ '%g'|format(r.max) }}{% endif %}</strong>
+        <div class="bar {{ 'green' if r.pct is not none and r.pct>=81 else ('red' if r.pct is not none and r.pct<33 else '') }}"><i data-w="{{ r.pct|round|int if r.pct is not none else 0 }}"></i></div>
+        <span class="grade {{ 'g-top' if r.pct is not none and r.pct>=81 else ('g-low' if r.pct is not none and r.pct<33 else '') }}">{{ r.grade }}</span></div>
+      {% else %}<div class="small muted" style="padding:10px 0">Subject-wise marks are not available for this class.</div>{% endfor %}
+    </div>
+    <div class="actions" style="margin-top:10px"><span class="chip chip-blue">Overall grade {{ x.grade }}</span>{% if x.result=='PASS' %}<span class="chip chip-green">Pass 🎉</span>{% else %}<span class="chip chip-yellow">Needs attention — please speak to the class teacher</span>{% endif %}</div>
+  </div>
+  {% else %}
+  <div class="lock-card"><span class="big">🔒</span><strong>Results are not published yet</strong>
+    <div class="small muted" style="margin-top:4px">When the school publishes them for {{ s.class_name }}{% if s.section %}-{{ s.section }}{% endif %}, they appear here automatically and you'll get a notification.</div></div>
+  {% endfor %}
+</section>
+{% else %}
+<div class="card" style="margin-top:18px"><div class="empty"><span class="big">🎓</span><strong>No student is linked to this account</strong></div></div>
+{% endfor %}
+{% endblock %}

@@ -1,0 +1,35 @@
+{# Shared pager: First / Previous / numbered pages / Next / Last, always keeps the current filters.
+   Usage:  {% from "_pager.html" import render_pager %}
+           {{ render_pager(pager_dict, 'endpoint_name', q=search, role='student') }}
+   pager_dict comes from build_pager() in app.py. view_all=True turns it into a "View all" link (overview mode). #}
+{% macro render_pager(p, endpoint, view_all=False) %}
+{% if p and p.total %}
+<nav class="pager" aria-label="Pagination">
+  <span class="pager-info">Showing <strong>{{ p.first }}–{{ p.last }}</strong> of <strong>{{ p.total }}</strong></span>
+  {% if view_all %}
+    {% if p.pages > 1 %}<a class="btn btn-light btn-compact" href="{{ url_for(endpoint, **kwargs) }}">View all {{ p.total }} →</a>{% endif %}
+  {% elif p.pages > 1 %}
+  <span class="pager-buttons">
+    {% if p.has_prev %}
+      <a class="btn btn-light btn-compact" rel="prev" href="{{ url_for(endpoint, page=1, **kwargs) }}" title="First page">«</a>
+      <a class="btn btn-light btn-compact" rel="prev" href="{{ url_for(endpoint, page=p.page-1, **kwargs) }}">← Previous</a>
+    {% else %}
+      <span class="btn btn-light btn-compact is-disabled" aria-disabled="true">« </span><span class="btn btn-light btn-compact is-disabled" aria-disabled="true">← Previous</span>
+    {% endif %}
+    {% if p.window[0] > 1 %}<span class="pager-gap">…</span>{% endif %}
+    {% for n in p.window %}
+      {% if n == p.page %}<span class="btn btn-primary btn-compact" aria-current="page">{{ n }}</span>
+      {% else %}<a class="btn btn-light btn-compact" href="{{ url_for(endpoint, page=n, **kwargs) }}">{{ n }}</a>{% endif %}
+    {% endfor %}
+    {% if p.window[-1] < p.pages %}<span class="pager-gap">…</span>{% endif %}
+    {% if p.has_next %}
+      <a class="btn btn-light btn-compact" rel="next" href="{{ url_for(endpoint, page=p.page+1, **kwargs) }}">Next →</a>
+      <a class="btn btn-light btn-compact" rel="next" href="{{ url_for(endpoint, page=p.pages, **kwargs) }}" title="Last page">»</a>
+    {% else %}
+      <span class="btn btn-light btn-compact is-disabled" aria-disabled="true">Next →</span><span class="btn btn-light btn-compact is-disabled" aria-disabled="true"> »</span>
+    {% endif %}
+  </span>
+  {% endif %}
+</nav>
+{% endif %}
+{% endmacro %}

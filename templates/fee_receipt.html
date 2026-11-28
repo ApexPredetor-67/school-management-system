@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Receipt {{ pay.receipt_no }} · DAV PS KKP</title>{% include '_head.html' %}
+<style>body{background:#f4f6fa;padding:24px}</style></head>
+<body>
+<div class="no-print" style="max-width:720px;margin:0 auto 14px;display:flex;justify-content:space-between;gap:10px">
+  <a class="btn btn-light" href="javascript:history.back()">← Back</a><button class="btn btn-primary" onclick="window.print()">🖨️ Print / Save as PDF</button></div>
+<div class="receipt">
+  <img class="logo-watermark" src="{{ url_for('static',filename='branding/logo-512.png') }}" alt="">
+  <div class="logo-row"><img class="logo-md" src="{{ url_for('static',filename='branding/logo-96.png') }}" alt="DAV PS KKP"><div><h1>DAV Public School, KKP</h1><div class="small muted">Fee receipt · Academic session {{ session_name }}</div></div></div>
+  <div class="paid-stamp">RECEIVED</div>
+  <table style="margin-top:26px">
+    <tr><td>Receipt no.</td><td>{{ pay.receipt_no }}</td></tr>
+    <tr><td>Date</td><td>{{ paid_at.strftime('%d %b %Y, %I:%M %p').lstrip('0') if paid_at else '' }}</td></tr>
+    <tr><td>Student</td><td>{{ student.name }}</td></tr>
+    <tr><td>Class / Admission no.</td><td>{{ student.class_name }}{% if student.section %}-{{ student.section }}{% endif %} · {{ student.admission_number }}</td></tr>
+    <tr><td>Fee slab</td><td>{{ group or '—' }}</td></tr>
+    <tr><td>Term</td><td>{{ term_label }}</td></tr>
+    <tr><td>Payment method</td><td>{{ pay.method|title }}</td></tr>
+    {% if pay.paid_by_parent %}<tr><td>Paid by</td><td>{{ pay.paid_by_parent.name }}</td></tr>{% endif %}
+    <tr><td>Received by</td><td>{{ pay.received_by or '—' }}</td></tr>
+    {% if pay.note %}<tr><td>Note</td><td>{{ pay.note }}</td></tr>{% endif %}
+    <tr><td style="font-size:16px"><b>Amount received</b></td><td style="font-size:22px">{{ inr(pay.amount) }}</td></tr>
+  </table>
+  <p class="small muted">This is a computer-generated receipt and does not need a signature.</p>
+</div>
+</body></html>

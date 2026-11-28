@@ -1,0 +1,21 @@
+{# Record-payment dialog, opened by any button with data-pay (see static/js/portal.js). Variable: back (return URL). #}
+<dialog class="sheet" id="pay-dialog">
+  <form method="post" action="{{ url_for('record_fee_payment') }}">
+    <input type="hidden" name="student_id"><input type="hidden" name="term_key"><input type="hidden" name="back" value="{{ back }}">
+    <div><h3>Record a payment</h3><div class="small muted" id="pay-who"></div></div>
+    <div class="warn-line">Balance for this term: <strong id="pay-balance"></strong> — recording the full balance stops this parent's reminders.</div>
+    <div class="grid grid2">
+      <div class="field"><label>Amount (₹)</label><input name="amount" type="number" step="0.01" min="1" required></div>
+      <div class="field"><label>Method</label><select name="method"><option value="cash">Cash</option><option value="upi">UPI</option><option value="card">Card</option><option value="cheque">Cheque</option><option value="bank">Bank transfer</option></select></div>
+    </div>
+    <div class="grid grid2">
+      <div class="field"><label>Paid by (parent)</label><select name="parent_id"></select></div>
+      <div class="field"><label>Date paid</label><input name="paid_on" type="date" max="{{ school_date().isoformat() }}" value="{{ school_date().isoformat() }}"></div>
+    </div>
+    <div class="grid grid2">
+      <div class="field"><label>Receipt no. <span class="muted">(blank = auto)</span></label><input name="receipt_no" maxlength="80" autocomplete="off"></div>
+      <div class="field"><label>Note <span class="muted">(optional)</span></label><input name="note" maxlength="300"></div>
+    </div>
+    <div class="actions" style="justify-content:flex-end"><button type="button" class="btn btn-light" data-close-dialog>Cancel</button><button class="btn btn-primary">Save payment</button></div>
+  </form>
+</dialog>

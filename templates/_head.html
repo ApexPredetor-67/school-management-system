@@ -1,0 +1,7 @@
+{# Shared <head> bits: DAV PS KKP favicon + stylesheets. Include inside <head> of every page. #}
+<link rel="icon" type="image/x-icon" href="{{ url_for('static',filename='branding/favicon.ico') }}">
+<link rel="icon" type="image/png" sizes="64x64" href="{{ url_for('static',filename='branding/logo-64.png') }}">
+<link rel="apple-touch-icon" href="{{ url_for('static',filename='branding/logo-192.png') }}">
+<meta name="theme-color" content="#4f6fe8">
+<link rel="stylesheet" href="{{ url_for('static',filename='app.css') }}">
+<link rel="stylesheet" href="{{ url_for('static',filename='portal.css',v=asset_v|default('1')) }}">

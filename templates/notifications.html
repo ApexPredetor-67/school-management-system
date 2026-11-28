@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% from '_pager.html' import render_pager %}
+{% block title %}Notifications{% endblock %}{% block header %}Notifications{% endblock %}
+{% block content %}
+<div class="hero-row">
+  <div class="hero"><div class="eyebrow">Inbox</div><h1>Notifications</h1>
+    <p>{% if session.get('role')=='parent' %}Fee reminders, school check-ins and results — only for your own children.{% else %}Updates for you from the school.{% endif %}</p></div>
+  <div class="actions no-print">{% if unread %}<form method="post" action="{{ url_for('notifications_read_all') }}"><button class="btn btn-light">✓ Mark all {{ unread }} as read</button></form>{% endif %}</div>
+</div>
+<div class="card" style="margin-top:18px">
+  <div class="seg" style="margin-bottom:14px">
+    <a class="{{ 'on' if not group and not only_unread else '' }}" href="{{ url_for('notifications_page') }}">All</a>
+    <a class="{{ 'on' if only_unread else '' }}" href="{{ url_for('notifications_page', unread=1, group=group or None) }}">Unread{% if unread %} · {{ unread }}{% endif %}</a>
+    <a class="{{ 'on' if group=='fees' else '' }}" href="{{ url_for('notifications_page', group='fees') }}">💰 Fees</a>
+    <a class="{{ 'on' if group=='attendance' else '' }}" href="{{ url_for('notifications_page', group='attendance') }}">🏫 School check-ins</a>
+    <a class="{{ 'on' if group=='results' else '' }}" href="{{ url_for('notifications_page', group='results') }}">🎓 Results</a>
+  </div>
+  {% for n in items %}
+    <a class="note note-{{ n.level }}{{ '' if (n.read_at or n.resolved_at) else ' unread' }}{{ ' resolved' if n.resolved_at else '' }}" style="border-radius:12px" href="{{ url_for('open_notification', nid=n.id) }}">
+      <span class="note-ic">{{ icons.get(n.kind,'🔔') }}</span>
+      <div style="flex:1"><b>{{ n.title }}</b><p>{{ n.body }}</p>
+        <time>{{ n.created_at|local_dt }} · {{ n.created_at|ago }}{% if n.resolved_at %} · <span class="chip chip-green">Resolved — paid</span>{% endif %}</time></div>
+    </a>
+  {% else %}
+    <div class="empty"><span class="big">🔔</span><strong>Nothing here yet</strong><div class="small">When the school sends you a fee reminder, check-in alert or result, it shows up here.</div></div>
+  {% endfor %}
+  {{ render_pager(pager,'notifications_page',group=group or None,unread=1 if only_unread else None) }}
+</div>
+{% endblock %}

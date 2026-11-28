@@ -1,0 +1,34 @@
+{% extends 'base.html' %}
+{% block title %}Fee structure{% endblock %}{% block header %}Fee structure{% endblock %}
+{% block content %}
+<div class="hero-row"><div class="hero"><div class="eyebrow">Fee Center · {{ session_name }}</div><h1>Fee structure for academic session {{ session_name }}</h1><p>Amounts per term, payment windows and the date reminders start counting from.</p></div>
+  <div class="actions no-print"><a class="btn btn-light" href="{{ url_for('fee_center') }}">← Fee Center</a></div></div>
+
+<div class="card" style="margin-top:18px"><form method="post"><input type="hidden" name="action" value="amounts">
+  <div class="statline"><h2>Fee per term (₹)</h2><button class="btn btn-primary btn-compact">Save amounts</button></div>
+  <div class="table-wrap"><table><thead><tr><th>Class</th>{% for k,l in terms %}<th>{{ l }}</th>{% endfor %}<th>Total</th></tr></thead><tbody>
+  {% for g in groups %}{% set row = rows.get(g) %}{% set gi = loop.index0 %}<tr><td><strong>{{ g }}</strong></td>
+    {% for k,l in terms %}<td><input name="amt_{{ gi }}_{{ k }}" type="number" step="0.01" min="0" value="{{ '%g'|format(row[k]) if row else 0 }}" style="width:110px;border:1px solid #dce1e8;border-radius:9px;padding:8px"></td>{% endfor %}
+    <td><strong>{{ inr(row.total) if row else '—' }}</strong></td></tr>{% endfor %}
+  </tbody></table></div>
+  <div class="small muted">Nursery &amp; LKG have no Term I fee. Changing amounts re-prices every unpaid term; payments already recorded are kept.</div></form></div>
+
+<div class="card" style="margin-top:18px"><form method="post"><input type="hidden" name="action" value="windows">
+  <div class="statline"><h2>Payment windows</h2><button class="btn btn-primary btn-compact">Save windows</button></div>
+  <div class="table-wrap"><table><thead><tr><th>Term</th><th>Window opens</th><th>Window closes (last day without fine)</th><th>Fine charged from</th></tr></thead><tbody>
+  {% for k,l in terms %}{% set w = windows.get(k) %}<tr><td><strong>{{ l }}</strong></td>
+    <td><input type="date" name="{{ k }}_start" value="{{ w.payment_start.isoformat() if w else '' }}" required></td>
+    <td><input type="date" name="{{ k }}_end" value="{{ w.payment_end.isoformat() if w else '' }}" required></td>
+    <td><input type="date" name="{{ k }}_fine" value="{{ w.fine_from.isoformat() if w else '' }}" required></td></tr>{% endfor %}
+  </tbody></table></div></form></div>
+
+<div class="grid grid2" style="margin-top:18px">
+  <div class="card"><form method="post"><input type="hidden" name="action" value="tracking">
+    <h2>Start of online fee tracking</h2>
+    <p class="small muted">Terms whose window closed <b>before</b> this date are shown as "Not tracked" and never trigger reminders — families paid those before this portal was used. Terms still open or closing later are tracked normally.</p>
+    <div class="actions"><input type="date" name="tracking_start" value="{{ tracking.isoformat() }}" required style="border:1px solid #dce1e8;border-radius:9px;padding:9px"><button class="btn btn-primary">Save date</button></div></form></div>
+  <div class="card"><h2>Fee sheet documents</h2>
+    <form method="post" enctype="multipart/form-data"><input type="hidden" name="action" value="document"><div class="actions"><input type="file" name="fee_document" accept=".pdf,.png,.jpg,.jpeg,.webp" required><button class="btn btn-light">Upload</button></div></form>
+    {% for d in docs %}<div class="pay-row"><a href="{{ url_for('fee_document', doc_id=d.id) }}" target="_blank" rel="noopener">📄 {{ d.filename }}</a><span class="small muted">{{ d.uploaded_at|local_dt('%d %b %Y') }}</span></div>{% else %}<div class="small muted" style="margin-top:8px">No document uploaded.</div>{% endfor %}</div>
+</div>
+{% endblock %}

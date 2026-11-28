@@ -1,0 +1,82 @@
+{% extends 'base.html' %}
+{% from '_pager.html' import render_pager %}
+{% block title %}Fee Center{% endblock %}{% block header %}Fee Center{% endblock %}
+{% block content %}
+{% set back = request.full_path.rstrip('?') %}
+<div class="hero-row">
+  <div class="hero"><div class="eyebrow">Administration · {{ a.session_name }}</div><h1>Fee Center</h1>
+    <p>See who has paid, record payments, and let the system remind only the parents who still owe.</p></div>
+  <div class="actions no-print">
+    <a class="btn btn-light" href="{{ url_for('fee_payments_page') }}">🧾 Payment records</a>
+    <a class="btn btn-light" href="{{ url_for('admin_fee_structure') }}">▥ Fee structure</a>
+    <a class="btn btn-light" href="{{ url_for('fee_unpaid_xlsx', term=a.term_key, cls=a.cls or None, sec=a.sec or None, q=a.search or None) }}">⬇ Unpaid (Excel)</a>
+  </div>
+</div>
+
+<div class="tabs" style="margin-top:16px">
+  {% for key,label in terms %}<a class="tab {{ 'active' if key==a.term_key else '' }}" href="{{ url_for('fee_center', term=key, cls=a.cls or None, sec=a.sec or None, q=a.search or None) }}">{{ label }}</a>{% endfor %}
+</div>
+
+{% if window %}
+<div class="card" style="margin-top:14px;display:flex;gap:16px;align-items:center;flex-wrap:wrap">
+  <div class="ring big {{ 'green' if totals.pct==100 else '' }}" data-p="{{ totals.pct }}"><span>{{ totals.pct }}%</span></div>
+  <div style="flex:1;min-width:220px"><div class="eyebrow">{{ window.term_label }} collection</div>
+    <h2 style="margin:2px 0"><span data-count="{{ totals.collected }}" data-money="1">{{ inr(totals.collected) }}</span> <span class="muted" style="font-weight:600;font-size:14px">of {{ inr(totals.expected) }}</span></h2>
+    <div class="small muted">Window {{ window.payment_start.strftime('%d %b') }} – {{ window.payment_end.strftime('%d %b %Y') }} · fine from {{ window.fine_from.strftime('%d %b %Y') }}{% if countdown %} · <b>{{ countdown }}</b>{% endif %}</div>
+    <div class="bar" style="max-width:420px"><i data-w="{{ totals.pct }}"></i></div></div>
+</div>
+{% endif %}
+
+<div class="tiles" style="margin-top:14px">
+  <div class="tile"><div class="eyebrow">Paid</div><div class="v" style="color:var(--green)">{{ totals.paid }}</div><div class="s">of {{ totals.students }} students</div></div>
+  <div class="tile"><div class="eyebrow">Still to pay</div><div class="v">{{ totals.pending }}</div><div class="s">{{ inr(totals.outstanding) }} outstanding</div></div>
+  <div class="tile"><div class="eyebrow">Overdue</div><div class="v" style="color:var(--red)">{{ totals.overdue }}</div><div class="s">fine period running</div></div>
+  <div class="tile"><div class="eyebrow">Can't be reminded</div><div class="v" style="color:#996e0f">{{ totals.no_parent }}</div><div class="s">no parent account linked</div></div>
+</div>
+
+{% if progress|length > 1 %}
+<div class="card" style="margin-top:14px"><div class="statline"><h2>By class</h2><span class="small muted">share of {{ a.term_key|replace('_',' ')|upper }} collected</span></div>
+  <div class="res-grid" style="margin-top:10px;grid-template-columns:repeat(auto-fill,minmax(170px,1fr))">
+    {% for g in progress %}<a class="res-card" style="padding:12px;gap:6px" href="{{ url_for('fee_center', term=a.term_key, cls=g.label.split('-')[0], sec=(g.label.split('-')[1] if '-' in g.label else None)) }}"><strong>{{ g.label }}</strong><div class="small muted">{{ g.paid }}/{{ g.students }} paid · {{ g.pct }}%</div><div class="bar {{ 'green' if g.pct==100 else '' }}"><i data-w="{{ g.pct }}"></i></div></a>{% endfor %}
+  </div></div>
+{% endif %}
+
+<div class="card" style="margin-top:14px">
+  <form method="get" class="filters">
+    <input type="hidden" name="term" value="{{ a.term_key }}">
+    <div class="field" style="flex:2"><label>Search</label><input name="q" value="{{ a.search }}" placeholder="Name, admission no. or roll no."></div>
+    <div class="field"><label>Class</label><select name="cls"><option value="">All</option>{% for c in classes %}<option value="{{ c }}" {{ 'selected' if c==a.cls else '' }}>{{ c }}</option>{% endfor %}</select></div>
+    <div class="field" style="min-width:90px"><label>Section</label><input name="sec" value="{{ a.sec }}" maxlength="3"></div>
+    <div class="field"><label>Show</label><select name="status">{% for k,l in [('all','Everyone'),('unpaid','Still to pay'),('overdue','Overdue'),('partial','Part-paid'),('paid','Paid'),('noparent','No parent linked')] %}<option value="{{ k }}" {{ 'selected' if a.status==k else '' }}>{{ l }}</option>{% endfor %}</select></div>
+    <div class="actions"><button class="btn btn-primary">Filter</button><a class="btn btn-light" href="{{ url_for('fee_center', term=a.term_key) }}">Reset</a></div>
+  </form>
+
+  <div class="table-wrap" style="margin-top:12px"><table>
+    <thead><tr><th>Student</th><th>Class</th><th>Parent(s)</th><th>{{ window.term_label if window else 'Term' }}</th><th>All terms</th><th class="no-print">Actions</th></tr></thead>
+    <tbody>
+    {% for r in rows %}{% set t = r.t %}
+      <tr>
+        <td><a href="{{ url_for('fee_student', sid=r.student.id) }}"><strong>{{ r.student.name }}</strong></a><div class="small muted">Adm. {{ r.student.admission_number }}</div></td>
+        <td>{{ r.student.class_name }}{% if r.student.section %}-{{ r.student.section }}{% endif %}</td>
+        <td>{% if r.parents %}{{ r.parents|map(attribute='name')|join(', ') }}{% if not r.reachable %} <span class="chip chip-yellow" title="Parent has no active login">no login</span>{% endif %}{% else %}<span class="chip chip-red">none linked</span>{% endif %}</td>
+        <td><span class="chip chip-{{ t.chip.tone }}">{{ t.chip.label }}</span><div class="small muted" style="margin-top:3px">{% if t.state=='paid' %}{{ inr(t.amount) }}{% elif t.state=='partial' %}{{ inr(t.balance) }} left of {{ inr(t.amount) }}{% else %}{{ inr(t.balance) }} · {{ t.countdown }}{% endif %}</div></td>
+        <td><span class="mini-dots" title="Term I → IV">{% for x in r.terms %}<i class="{{ x.chip.key if x.state!='unpaid' or x.phase!='legacy' else '' }}"></i>{% endfor %}</span></td>
+        <td class="no-print"><div class="actions">
+          {% if t.state in ['unpaid','partial'] %}<button type="button" class="btn btn-primary btn-compact" data-pay data-sid="{{ r.student.id }}" data-term="{{ a.term_key }}" data-term-label="{{ t.label }}" data-name="{{ r.student.name }}" data-balance="{{ t.balance }}" data-balance-fmt="{{ inr(t.balance) }}" data-parents="{{ r.parents_json }}">Record payment</button>
+            <form method="post" action="{{ url_for('fee_remind_now', sid=r.student.id) }}" style="display:inline"><input type="hidden" name="back" value="{{ back }}"><button class="btn btn-light btn-compact" title="Send today's reminder to this child's parent(s) now">🔔 Remind</button></form>{% endif %}
+          <a class="btn btn-light btn-compact" href="{{ url_for('fee_student', sid=r.student.id) }}">Ledger</a></div></td>
+      </tr>
+    {% else %}
+      <tr><td colspan="6"><div class="empty"><span class="big">🔎</span>No students match these filters.</div></td></tr>
+    {% endfor %}
+    </tbody></table></div>
+  {{ render_pager(pager,'fee_center',term=a.term_key,cls=a.cls or None,sec=a.sec or None,q=a.search or None,status=a.status if a.status!='all' else None) }}
+</div>
+
+<div class="card" style="margin-top:14px"><div class="small muted" style="line-height:1.7">
+  <b>How reminders run:</b> parents get one reminder a month while a term's window is open, a last call in the final {{ 3 }} days and a monthly overdue notice after the fine date — until the term is paid.
+  Reminders appear in the parent's bell and Notifications page{% if email_on %} and are e-mailed{% else %} (add SMTP settings to also e-mail them){% endif %}.
+  Terms that closed before <b>{{ tracking.strftime('%d %b %Y') }}</b> are treated as "not tracked" and never trigger reminders (change this in Fee Structure).
+</div></div>
+{% include '_fee_pay_dialog.html' %}
+{% endblock %}

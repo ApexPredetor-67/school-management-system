@@ -1,0 +1,24 @@
+{# Dashboard fee card for parents & students: next due term per child with a countdown. #}
+<div class="grid {{ 'grid2' if fee_cards|length > 1 else '' }}" style="margin-top:18px">
+{% for k in fee_cards %}
+  {% set nd = k.next_due %}
+  <a class="card kid-card" href="{{ url_for('my_fees') }}" style="display:block">
+    <div class="kid-head" style="border-bottom:0">
+      <div class="ring {{ 'green' if k.pct==100 else '' }}" data-p="{{ k.pct }}"><span>{{ k.pct }}%</span></div>
+      <div style="flex:1;min-width:0">
+        <div class="eyebrow">Fees · {{ k.student.name.split()[0]|title }}</div>
+        {% if nd %}
+          <h2 style="margin:2px 0">{{ nd.label }} · {{ inr(nd.balance) }}</h2>
+          <div class="small muted">{{ nd.countdown }}{% if nd.window %} · pay by {{ nd.window.payment_end.strftime('%d %b %Y') }}{% endif %}</div>
+          <span class="chip chip-{{ nd.chip.tone }}" style="margin-top:6px">{{ nd.chip.label }}</span>
+        {% elif k.fully_paid %}
+          <h2 style="margin:2px 0">All terms paid 🎉</h2><div class="small muted">Nothing due for this session. Thank you!</div>
+        {% else %}
+          <h2 style="margin:2px 0">You're all clear ✅</h2><div class="small muted">No dues right now.</div>
+        {% endif %}
+      </div>
+      <span class="btn btn-light btn-compact">Open →</span>
+    </div>
+  </a>
+{% endfor %}
+</div>

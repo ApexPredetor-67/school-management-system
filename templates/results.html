@@ -1,0 +1,67 @@
+{% extends 'base.html' %}
+{% from '_pager.html' import render_pager %}
+{% block title %}Results Center{% endblock %}{% block header %}Results Center{% endblock %}
+{% block content %}
+<div class="hero-row">
+  <div class="hero"><div class="eyebrow">Session {{ school_session }}</div><h1>Results Center</h1>
+    <p>Check how complete each class's marks are, then publish. Students and their parents see published results together, and are notified at the same moment.</p></div>
+  <div class="actions no-print">
+    <a class="btn btn-light" href="{{ url_for('academics') }}">▣ Enter marks</a>
+    <a class="btn btn-light" href="{{ url_for('results_xlsx') }}">⬇ Excel</a><a class="btn btn-light" href="{{ url_for('results_pdf') }}">⬇ PDF</a>
+  </div>
+</div>
+
+{% if not exam %}
+<div class="card" style="margin-top:18px"><div class="empty"><span class="big">📝</span><strong>No exams are set up yet</strong></div></div>
+{% else %}
+<div class="tabs" style="margin-top:16px">
+  {% for e in exams %}<a class="tab {{ 'active' if e.id==exam.id else '' }}" href="{{ url_for('results', exam=e.id) }}">{{ e.name }}</a>{% endfor %}
+</div>
+
+<div class="tiles" style="margin-top:14px;grid-template-columns:repeat(3,minmax(0,1fr))">
+  <div class="tile"><div class="eyebrow">Published</div><div class="v" style="color:var(--green)">{{ summary.published }}</div><div class="s">of {{ summary.total }} classes</div></div>
+  <div class="tile"><div class="eyebrow">Ready to publish</div><div class="v" style="color:var(--blue)">{{ summary.ready }}</div><div class="s">all marks entered</div></div>
+  <div class="tile"><div class="eyebrow">Marks still coming in</div><div class="v" style="color:#996e0f">{{ summary.progress }}</div><div class="s">classes incomplete</div></div>
+</div>
+
+<div class="card" style="margin-top:14px">
+  <div class="statline"><div><h2>{{ exam.name }} · class by class</h2><div class="small muted">{% if can_publish %}Publish makes marks visible to students and their linked parents. You can hide them again at any time.{% else %}Only the school admin can publish results. You can see how complete your classes are.{% endif %}</div></div>
+    {% if can_publish and summary.ready %}<form method="post" action="{{ url_for('publish_results') }}" data-confirm="Publish {{ exam.name }} for all {{ summary.ready }} ready classes? Students and parents will be notified."><input type="hidden" name="exam_id" value="{{ exam.id }}"><input type="hidden" name="all" value="1"><button class="btn btn-primary">🚀 Publish all {{ summary.ready }} ready</button></form>{% endif %}</div>
+  <div class="res-grid" style="margin-top:12px">
+  {% for g in groups %}
+    <div class="res-card {{ 'sel' if sel and g.label==sel.label else '' }}">
+      <div class="statline"><h3>Class {{ g.label }}</h3><span class="res-state rs-{{ g.state }}">{{ {'published':'● Published','ready':'Ready','progress':'In progress','empty':'No marks yet'}[g.state] }}</span></div>
+      <div><div class="small muted">{{ g.entered }} of {{ g.expected }} marks entered · {{ g.students }} students</div>
+        <div class="bar {{ 'green' if g.pct==100 else '' }}"><i data-w="{{ g.pct }}"></i></div></div>
+      {% if g.expected==0 %}<div class="missing">No subjects are configured for this class, so there is nothing to publish.</div>
+      {% elif g.missing %}<div class="missing"><b>Missing:</b> {% for m in g.missing[:4] %}{{ m.name.split()[0]|title }} ({{ m.left }}){{ ', ' if not loop.last }}{% endfor %}{% if g.missing|length > 4 %} +{{ g.missing|length - 4 }} more{% endif %}</div>{% endif %}
+      {% if g.published and g.pub.published_at %}<div class="small muted">Published {{ g.pub.published_at|local_dt('%d %b, %I:%M %p') }}</div>{% endif %}
+      <div class="actions">
+        <a class="btn btn-light btn-compact" href="{{ url_for('results', exam=exam.id, cls=g.class_name, sec=g.section or None) }}#marks">View marks</a>
+        {% if can_publish and g.expected %}
+          {% if g.published %}
+            <form method="post" action="{{ url_for('unpublish_results') }}" data-confirm="Hide {{ exam.name }} for class {{ g.label }}? Students and parents will no longer see it."><input type="hidden" name="exam_id" value="{{ exam.id }}"><input type="hidden" name="class_name" value="{{ g.class_name }}"><input type="hidden" name="section" value="{{ g.section }}"><button class="btn btn-warning btn-compact">Unpublish</button></form>
+          {% else %}
+            <form method="post" action="{{ url_for('publish_results') }}" {% if not g.ready %}data-confirm="Only {{ g.pct }}% of marks are entered for class {{ g.label }}. Publish anyway? Missing subjects will show as —."{% endif %}><input type="hidden" name="exam_id" value="{{ exam.id }}"><input type="hidden" name="class_name" value="{{ g.class_name }}"><input type="hidden" name="section" value="{{ g.section }}"><button class="btn {{ 'btn-primary' if g.ready else 'btn-light' }} btn-compact">{{ 'Publish' if g.ready else 'Publish anyway' }}</button></form>
+          {% endif %}
+        {% endif %}
+      </div>
+    </div>
+  {% else %}<div class="empty" style="grid-column:1/-1"><span class="big">🏫</span>No students found.</div>{% endfor %}
+  </div>
+</div>
+
+{% if sel %}
+<div class="card" id="marks" style="margin-top:14px">
+  <div class="statline"><h2>Class {{ sel.label }} · marks &amp; grades</h2><span class="pill">{{ pager.total }} students</span></div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Student</th><th>Roll</th>{% for e in exams %}<th>{{ e.name }}</th>{% endfor %}<th>Overall</th><th>Grade</th><th>Result</th></tr></thead>
+    <tbody>{% for r in rows %}<tr><td><strong>{{ r.student.name }}</strong><div class="small muted">Adm. {{ r.student.admission_number }}</div></td><td>{{ r.student.roll_number or '' }}</td>
+      {% for n,got,mx,pct,gr in r.by_exam %}<td>{% if mx %}{{ '%g'|format(got) }}/{{ '%g'|format(mx) }} <span class="muted">· {{ gr }}</span>{% else %}<span class="muted">—</span>{% endif %}</td>{% endfor %}
+      <td><strong>{{ r.percentage }}%</strong></td><td><span class="grade">{{ r.grade }}</span></td><td>{% if r.result=='PASS' %}<span class="chip chip-green">Pass</span>{% else %}<span class="chip chip-yellow">Needs attention</span>{% endif %}</td></tr>
+    {% else %}<tr><td colspan="{{ 5 + exams|length }}"><div class="empty">No students in this class.</div></td></tr>{% endfor %}</tbody></table></div>
+  {{ render_pager(pager,'results',exam=exam.id,cls=sel.class_name,sec=sel.section or None) }}
+</div>
+{% endif %}
+{% endif %}
+{% endblock %}
